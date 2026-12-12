@@ -1,0 +1,321 @@
+{
+ "canvas": [
+  960,
+  720
+ ],
+ "eye": [
+  0.501,
+  0.325
+ ],
+ "radius": 0.18,
+ "poses": {
+  "center": 149,
+  "right": 48,
+  "right-1": 50,
+  "right-2": 53,
+  "right-3": 55,
+  "down-right": 58,
+  "down-right-1": 63,
+  "down-right-2": 68,
+  "down-right-3": 72,
+  "down": 76,
+  "down-1": 78,
+  "down-2": 80,
+  "down-3": 82,
+  "down-left": 85,
+  "down-left-1": 87,
+  "down-left-2": 90,
+  "down-left-3": 92,
+  "left": 94,
+  "left-1": 96,
+  "left-2": 99,
+  "left-3": 101,
+  "up-left": 103,
+  "up-left-1": 106,
+  "up-left-2": 110,
+  "up-left-3": 114,
+  "up": 20,
+  "up-1": 27,
+  "up-2": 31,
+  "up-3": 34,
+  "up-right": 37,
+  "up-right-1": 40,
+  "up-right-2": 43,
+  "up-right-3": 46,
+  "extra-60": 60,
+  "extra-66": 66,
+  "extra-70": 70,
+  "extra-74": 74
+ },
+ "routes": [
+  {
+   "from": "right",
+   "to": "right-1",
+   "frames": [
+    48,
+    50
+   ]
+  },
+  {
+   "from": "right-1",
+   "to": "right-2",
+   "frames": [
+    50,
+    53
+   ]
+  },
+  {
+   "from": "right-2",
+   "to": "right-3",
+   "frames": [
+    53,
+    55
+   ]
+  },
+  {
+   "from": "right-3",
+   "to": "down-right",
+   "frames": [
+    55,
+    58
+   ]
+  },
+  {
+   "from": "down-right",
+   "to": "down-right-1",
+   "frames": [
+    58,
+    60,
+    63
+   ]
+  },
+  {
+   "from": "down-right-1",
+   "to": "down-right-2",
+   "frames": [
+    63,
+    66,
+    68
+   ]
+  },
+  {
+   "from": "down-right-2",
+   "to": "down-right-3",
+   "frames": [
+    68,
+    70,
+    72
+   ]
+  },
+  {
+   "from": "down-right-3",
+   "to": "down",
+   "frames": [
+    72,
+    74,
+    76
+   ]
+  },
+  {
+   "from": "down",
+   "to": "down-1",
+   "frames": [
+    76,
+    78
+   ]
+  },
+  {
+   "from": "down-1",
+   "to": "down-2",
+   "frames": [
+    78,
+    80
+   ]
+  },
+  {
+   "from": "down-2",
+   "to": "down-3",
+   "frames": [
+    80,
+    82
+   ]
+  },
+  {
+   "from": "down-3",
+   "to": "down-left",
+   "frames": [
+    82,
+    85
+   ]
+  },
+  {
+   "from": "down-left",
+   "to": "down-left-1",
+   "frames": [
+    85,
+    87
+   ]
+  },
+  {
+   "from": "down-left-1",
+   "to": "down-left-2",
+   "frames": [
+    87,
+    90
+   ]
+  },
+  {
+   "from": "down-left-2",
+   "to": "down-left-3",
+   "frames": [
+    90,
+    92
+   ]
+  },
+  {
+   "from": "down-left-3",
+   "to": "left",
+   "frames": [
+    92,
+    94
+   ]
+  },
+  {
+   "from": "left",
+   "to": "left-1",
+   "frames": [
+    94,
+    96
+   ]
+  },
+  {
+   "from": "left-1",
+   "to": "left-2",
+   "frames": [
+    96,
+    99
+   ]
+  },
+  {
+   "from": "left-2",
+   "to": "left-3",
+   "frames": [
+    99,
+    101
+   ]
+  },
+  {
+   "from": "left-3",
+   "to": "up-left",
+   "frames": [
+    101,
+    103
+   ]
+  },
+  {
+   "from": "up-left",
+   "to": "up-left-1",
+   "frames": [
+    103,
+    106
+   ]
+  },
+  {
+   "from": "up-left-1",
+   "to": "up-left-2",
+   "frames": [
+    106,
+    110
+   ]
+  },
+  {
+   "from": "up-left-2",
+   "to": "up-left-3",
+   "frames": [
+    110,
+    114
+   ]
+  },
+  {
+   "from": "up-left-3",
+   "to": "up",
+   "frames": [
+    114,
+    118,
+    122,
+    20
+   ]
+  },
+  {
+   "from": "up",
+   "to": "up-1",
+   "frames": [
+    20,
+    27
+   ]
+  },
+  {
+   "from": "up-1",
+   "to": "up-2",
+   "frames": [
+    27,
+    31
+   ]
+  },
+  {
+   "from": "up-2",
+   "to": "up-3",
+   "frames": [
+    31,
+    34
+   ]
+  },
+  {
+   "from": "up-3",
+   "to": "up-right",
+   "frames": [
+    34,
+    37
+   ]
+  },
+  {
+   "from": "up-right",
+   "to": "up-right-1",
+   "frames": [
+    37,
+    40
+   ]
+  },
+  {
+   "from": "up-right-1",
+   "to": "up-right-2",
+   "frames": [
+    40,
+    43
+   ]
+  },
+  {
+   "from": "up-right-2",
+   "to": "up-right-3",
+   "frames": [
+    43,
+    46
+   ]
+  },
+  {
+   "from": "up-right-3",
+   "to": "right",
+   "frames": [
+    46,
+    48
+   ]
+  }
+ ],
+ "extra_stops": [
+  "extra-60",
+  "extra-66",
+  "extra-70",
+  "extra-74"
+ ],
+ "disabled_stops": []
+}

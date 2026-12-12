@@ -1,0 +1,9 @@
+# 只跟踪网页和 skill，其余实验文件留在本地
+/*
+!/.gitignore
+!/README.md
+!/gaze-web/
+!/video-gaze-follow/
+
+.DS_Store
+__pycache__/

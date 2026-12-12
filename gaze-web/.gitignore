@@ -1,0 +1,4 @@
+node_modules
+dist
+public/pyodide
+e2e/shots

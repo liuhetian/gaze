@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+html, body, #root { height: 100%; }
+body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+/* 拖着文件经过页面时，标出所有能放下的位置 */
+[data-dragging] .drop-zone { outline: 2px dashed #818cf8; outline-offset: 3px; }
