@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
-import { DropGuard } from './components/ui'
+import { DialogHost, DropGuard } from './components/ui'
 import { warmUp } from './engine/client'
 import './index.css'
 import Projects from './pages/Projects'
@@ -13,6 +13,7 @@ warmUp()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DropGuard />
+    <DialogHost />
     <HashRouter>
       <Routes>
         <Route path="/" element={<Projects />} />
