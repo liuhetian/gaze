@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { EngineBar } from '../components/EngineBar'
-import { Button, useAction } from '../components/ui'
+import { ArrowLeft, Check, Download, Eraser, HardDrive } from '../components/icons'
+import { Button, IconButton, toast, useAction } from '../components/ui'
 import { FinalStep } from '../features/FinalStep'
 import { FrontStep } from '../features/FrontStep'
 import { OrbitPreviewStep } from '../features/OrbitPreviewStep'
@@ -10,19 +11,15 @@ import { PickerStep } from '../features/PickerStep'
 import { ReturnStep } from '../features/ReturnStep'
 import { exportProject } from '../store/archive'
 import { projectSize } from '../store/db'
-import { boardsFresh, pruneBuilds } from '../store/pipeline'
+import { pruneBuilds } from '../store/pipeline'
 import { useProject } from '../store/project'
-import type { Project } from '../store/types'
 import { download, formatBytes } from '../util'
+import { STEP_META } from './steps'
 
-const STEPS = [
-  { key: 'front', title: '平视图', done: (p: Project) => !!p.files['front.png'], Component: FrontStep },
-  { key: 'orbit', title: '环转视频', done: (p: Project) => !!p.orbitMeta, Component: OrbitVideoStep },
-  { key: 'pick', title: '选帧找圆', done: (p: Project) => !!p.plan, Component: PickerStep },
-  { key: 'preview', title: '环转预览', done: (p: Project) => !!p.builds.orbit, Component: OrbitPreviewStep },
-  { key: 'return', title: '回正视频', done: (p: Project) => !!p.returnMeta && boardsFresh(p), Component: ReturnStep },
-  { key: 'final', title: '最终图集', done: (p: Project) => !!p.builds.final, Component: FinalStep },
-] as const
+const COMPONENTS = {
+  front: FrontStep, orbit: OrbitVideoStep, pick: PickerStep, preview: OrbitPreviewStep, return: ReturnStep, final: FinalStep,
+}
+const STEPS = STEP_META.map(item => ({ ...item, Component: COMPONENTS[item.key] }))
 
 export default function ProjectPage() {
   const { projectId, step } = useParams()
@@ -48,8 +45,15 @@ export default function ProjectPage() {
     navigate(`/p/${projectId}/${first}`, { replace: true })
   }, [loaded, step, projectId, navigate])
 
-  if (missing) return <div className="p-10 text-center text-sm text-zinc-500">项目不存在。<Link className="text-indigo-600" to="/">返回项目列表</Link></div>
-  if (!project || project.id !== projectId) return <div className="p-10 text-center text-sm text-zinc-400">加载中…</div>
+  if (missing) return (
+    <div className="grid h-full place-items-center p-10 text-center text-sm text-muted">
+      <div className="space-y-3">
+        <p>项目不存在。</p>
+        <Link className={`font-medium text-accent hover:underline`} to="/">返回项目列表</Link>
+      </div>
+    </div>
+  )
+  if (!project || project.id !== projectId) return <div className="grid h-full place-items-center text-sm text-faint">加载中…</div>
 
   const firstOpen = STEPS.find(item => !item.done(project))?.key ?? 'final'
   const current = STEPS.find(item => item.key === step) ?? STEPS.find(item => item.key === firstOpen)!
@@ -57,29 +61,52 @@ export default function ProjectPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-4 border-b border-zinc-200 bg-white px-4 py-2">
-        <Link to="/" className="text-sm text-zinc-500 hover:text-zinc-800">← 项目</Link>
-        <h1 className="font-semibold">{project.name}</h1>
-        <nav className="flex gap-1">
-          {STEPS.map((item, index) => (
-            <button key={item.key} type="button" onClick={() => go(item.key)}
-              className={`rounded-md px-3 py-1 text-sm ${item.key === current.key ? 'bg-indigo-600 text-white' : 'text-zinc-600 hover:bg-zinc-100'}`}>
-              <span className={item.done(project) && item.key !== current.key ? 'text-emerald-600' : ''}>{item.done(project) ? '✓' : index + 1}</span> {item.title}
-            </button>
-          ))}
+      <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">
+        <Link to="/" title="返回项目列表" aria-label="返回项目列表"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-soft hover:text-ink">
+          <ArrowLeft />
+        </Link>
+        <h1 className="max-w-44 truncate text-[15px] font-semibold" title={project.name}>{project.name}</h1>
+        <span className="h-5 w-px shrink-0 bg-line" />
+
+        <nav className="flex min-w-0 items-center overflow-x-auto">
+          {STEPS.map((item, index) => {
+            const active = item.key === current.key
+            const done = item.done(project)
+            return (
+              <Fragment key={item.key}>
+                {index > 0 && <span className={`mx-0.5 h-px w-3 shrink-0 ${STEPS[index - 1].done(project) ? 'bg-accent/40' : 'bg-line-strong'}`} />}
+                <button type="button" onClick={() => go(item.key)} aria-current={active ? 'step' : undefined}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[13px] transition-colors ${
+                    active ? 'bg-accent-soft font-medium text-accent' : 'text-ink-2 hover:bg-soft hover:text-ink'}`}>
+                  <span className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${
+                    active ? 'bg-accent text-white' : done ? 'bg-ok-soft text-ok' : 'bg-soft-2 text-muted'}`}>
+                    {done && !active ? <Check size={12} strokeWidth={3} /> : index + 1}
+                  </span>
+                  {item.title}
+                </button>
+              </Fragment>
+            )
+          })}
         </nav>
-        <div className="ml-auto flex items-center gap-3">
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <EngineBar />
-          <span className="text-xs text-zinc-400" title="这个项目在浏览器里占用的空间">{size != null && formatBytes(size)}</span>
-          <Button variant="ghost" className="text-xs" disabled={action.busy}
-            onClick={() => action.run(async () => { const n = await pruneBuilds(); setSize(await projectSize(project.id)); alert(`清掉了 ${n} 个不再使用的构建结果`) })}>清理</Button>
-          <Button className="text-xs" disabled={action.busy}
+          <div className="flex items-center rounded-full border border-line pl-2.5 text-xs text-muted" title="这个项目在浏览器里占用的空间">
+            <HardDrive size={13} className="mr-1.5 text-faint" />
+            <span className="tabular-nums">{size != null ? formatBytes(size) : '—'}</span>
+            <IconButton title="清理不再使用的构建结果" className="ml-0.5 size-7 rounded-full" disabled={action.busy}
+              onClick={() => action.run(async () => { const n = await pruneBuilds(); setSize(await projectSize(project.id)); toast(`清掉了 ${n} 个不再使用的构建结果`, 'ok') })}>
+              <Eraser size={14} />
+            </IconButton>
+          </div>
+          <Button size="sm" className="ml-1 min-h-8" icon={<Download size={14} />} disabled={action.busy}
             onClick={() => action.run(async () => download(await exportProject(project), `${project.name}.gaze-project.zip`))}>
             {action.busy ? '处理中…' : '导出项目包'}
           </Button>
         </div>
       </header>
-      {action.error && <p className="bg-red-50 px-4 py-1 text-sm text-red-700">{action.error}</p>}
+      {action.error && <p className="border-b border-danger-line bg-danger-soft px-4 py-1.5 text-sm text-danger">{action.error}</p>}
       <main className="min-h-0 flex-1 overflow-auto">
         <current.Component key={current.key} go={go} />
       </main>
