@@ -56,7 +56,7 @@ try {
   await page.getByText('选帧完整').or(page.locator('text=/还没选|不全|递增/')).first().waitFor({ timeout: 60_000 })
   await page.screenshot({ path: shots + '3-picker.png' })
   const complete = await page.getByText('选帧完整').count()
-  assert(complete, '预填的选帧不完整：' + await page.locator('.bg-amber-50').allTextContents())
+  assert(complete, '预填的选帧不完整：' + await page.locator('[data-tone=warn]').allTextContents())
   await page.keyboard.press('ArrowRight')
   await page.getByRole('button', { name: '找圆', exact: true }).click()
   await page.screenshot({ path: shots + '3-circle.png' })

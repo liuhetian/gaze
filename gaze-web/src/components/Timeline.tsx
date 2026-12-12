@@ -67,7 +67,7 @@ export function Timeline({ count, times, motion, previews, current, onScrub, pin
     const g = element.getContext('2d')!
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     g.clearRect(0, 0, total, HEIGHT)
-    g.fillStyle = '#18181b'
+    g.fillStyle = '#1d1a26'
     g.fillRect(0, 0, total, HEIGHT)
 
     const curveTop = LABEL_H, stripTop = LABEL_H + CURVE_H
@@ -90,7 +90,7 @@ export function Timeline({ count, times, motion, previews, current, onScrub, pin
         const frame = frameAt(x + w / 2)
         const bitmap = previews[frame]
         if (bitmap) g.drawImage(bitmap, 0, 0, bitmap.width * (w / thumbW), bitmap.height, x, stripTop, w, STRIP_H)
-        g.strokeStyle = '#18181b'
+        g.strokeStyle = '#1d1a26'
         g.strokeRect(x, stripTop, w, STRIP_H)
       }
     }
@@ -103,7 +103,7 @@ export function Timeline({ count, times, motion, previews, current, onScrub, pin
         const x = xOf(i), y = curveTop + CURVE_H - 4 - (value / peak) * (CURVE_H - 10)
         if (i === 0) g.moveTo(x, y); else g.lineTo(x, y)
       })
-      g.strokeStyle = '#818cf8'
+      g.strokeStyle = '#a993f5'
       g.lineWidth = 1.5
       g.stroke()
     }
@@ -162,7 +162,7 @@ export function Timeline({ count, times, motion, previews, current, onScrub, pin
     const left = Math.max(1, Math.min(total - w - 1, cx - w / 2))
     g.fillStyle = '#fbbf24'
     g.fillRect(left, HEIGHT - 14, w, 14)
-    g.fillStyle = '#18181b'
+    g.fillStyle = '#1d1a26'
     g.fillText(label, left + 4, HEIGHT - 3)
   }, [total, cell, xOf, frameAt, previews, motion, times, bands, shown, current, hoverPin])
 
@@ -201,7 +201,7 @@ export function Timeline({ count, times, motion, previews, current, onScrub, pin
   }
 
   return (
-    <div ref={scroller} className="select-none overflow-x-auto rounded-lg">
+    <div ref={scroller} className="select-none overflow-x-auto rounded-xl ring-1 ring-black/5">
       <canvas ref={canvas} className="block cursor-crosshair touch-none"
         onPointerDown={event => {
           event.currentTarget.setPointerCapture(event.pointerId)

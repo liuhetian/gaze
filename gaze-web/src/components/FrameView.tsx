@@ -78,7 +78,7 @@ export function FrameView({ frames, index, canvasSize, compare, compareAlpha = 0
   }
 
   return (
-    <canvas ref={element} className={`block max-h-full max-w-full rounded-lg bg-zinc-200 object-contain ${editCircle ? 'cursor-crosshair' : ''}`}
+    <canvas ref={element} className={`block max-h-full max-w-full rounded-lg bg-soft-2 object-contain shadow-card ${editCircle ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${w} / ${h}` }}
       onPointerDown={event => {
         if (!editCircle) return
