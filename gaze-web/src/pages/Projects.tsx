@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EngineBar } from '../components/EngineBar'
-import { ExternalLink, Eye, FolderOpen, ImageIcon, Plus, Trash } from '../components/icons'
+import { ArrowRight, ChevronRight, ExternalLink, Eye, FolderOpen, ImageIcon, Plus, Trash } from '../components/icons'
 import { ACCEPT, Button, confirmDialog, ErrorNote, FileButton, inputClass, useAction } from '../components/ui'
 import { importProject } from '../store/archive'
 import * as db from '../store/db'
@@ -15,6 +15,7 @@ export default function Projects() {
   const [name, setName] = useState('')
   const navigate = useNavigate()
   const action = useAction()
+  const workbench = useRef<HTMLElement>(null)
 
   const refresh = async () => {
     const list = await db.listProjects()
@@ -35,50 +36,41 @@ export default function Projects() {
   }
 
   return (
-    <div className="min-h-full bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,#ebe4fb_0%,transparent_70%)]">
-      <div className="mx-auto max-w-6xl space-y-10 px-6 py-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-xl bg-accent text-white shadow-lg shadow-accent/30">
-              <Eye size={20} />
-            </div>
-            <span className="text-lg font-semibold tracking-tight">Gaze Web</span>
+    <div className="min-h-full">
+      <Splash onEnter={() => workbench.current?.scrollIntoView({ behavior: 'smooth' })} />
+
+      <section ref={workbench} id="workbench" className="mx-auto min-h-dvh max-w-6xl space-y-8 px-6 py-12">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight">Gaze Web · 视线跟随工作台</h1>
+            <p className="text-sm text-muted">纯前端：素材和计算都在这个浏览器里，不上传到任何服务器。</p>
           </div>
           <EngineBar />
         </header>
 
-        <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <h1 className="text-3xl font-semibold leading-tight tracking-tight">Gaze Web · 视线跟随工作台</h1>
-              <p className="text-[15px] leading-relaxed text-muted">纯前端：素材和计算都在这个浏览器里，不上传到任何服务器。</p>
-            </div>
-            <ol className="flex flex-wrap gap-2">
-              {STEP_META.map((step, index) => (
-                <li key={step.key} className="flex items-center gap-1.5 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-xs text-ink-2">
-                  <span className="grid size-5 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">{index + 1}</span>
-                  {step.title}
-                </li>
-              ))}
-            </ol>
-            <div className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card">
-              <div className="flex gap-2">
-                <input className={`${inputClass} h-9 flex-1`} placeholder="新项目名称，例如角色名" value={name}
-                  onChange={event => setName(event.target.value)}
-                  onKeyDown={event => event.key === 'Enter' && name.trim() && document.getElementById('create')?.click()} />
-                <Button id="create" variant="primary" icon={<Plus />} disabled={!name.trim() || action.busy}
-                  onClick={() => action.run(async () => { const project = await createProject(name.trim()); navigate(`/p/${project.id}`) })}>
-                  新建项目
-                </Button>
-              </div>
-              <FileButton accept={ACCEPT.zip} icon={<FolderOpen />} variant="ghost" size="sm"
-                onFile={file => action.run(async () => { await importProject(file); await refresh() })}>导入项目包</FileButton>
-            </div>
-            <ErrorNote>{action.error}</ErrorNote>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-card border border-line bg-surface p-4 shadow-card">
+          <div className="flex min-w-[320px] flex-1 gap-2">
+            <input className={`${inputClass} h-9 flex-1`} placeholder="新项目名称，例如角色名" value={name}
+              onChange={event => setName(event.target.value)}
+              onKeyDown={event => event.key === 'Enter' && name.trim() && document.getElementById('create')?.click()} />
+            <Button id="create" variant="primary" icon={<Plus />} disabled={!name.trim() || action.busy}
+              onClick={() => action.run(async () => { const project = await createProject(name.trim()); navigate(`/p/${project.id}`) })}>
+              新建项目
+            </Button>
+            <FileButton accept={ACCEPT.zip} icon={<FolderOpen />} variant="ghost"
+              onFile={file => action.run(async () => { await importProject(file); await refresh() })}>导入项目包</FileButton>
           </div>
-
-          <Showcase />
-        </section>
+          <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
+            {STEP_META.map((step, index) => (
+              <li key={step.key} className="flex items-center gap-1">
+                {index > 0 && <ChevronRight size={12} className="text-line-strong" />}
+                <span className="grid size-4 place-items-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent">{index + 1}</span>
+                {step.title}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <ErrorNote>{action.error}</ErrorNote>
 
         {projects.length === 0 ? (
           <div className="grid place-items-center rounded-card border-2 border-dashed border-line-strong bg-surface/60 px-6 py-20 text-center">
@@ -125,17 +117,35 @@ export default function Projects() {
             </ul>
           </section>
         )}
-      </div>
+      </section>
     </div>
   )
 }
 
-/** 首页示例：public/showcase/ 是 test3 做出的最终图集，用展示模式嵌进来。 */
-const SHOWCASE = './showcase/index.html#view'
+// ---------- 开屏 ----------
 
-function Showcase() {
+/** 开屏角色：public/showcase/ 下每个目录是一份最终图集，用展示模式全屏嵌入。 */
+const CHARACTERS = [
+  { key: 'test3', label: 'test3' },
+  { key: 'test1', label: 'test1' },
+] as const
+type CharacterKey = typeof CHARACTERS[number]['key']
+const STORAGE_KEY = 'gaze:splash'
+const pageOf = (key: CharacterKey) => `./showcase/${key}/index.html#view`
+
+function Splash({ onEnter }: { onEnter: () => void }) {
+  const [current, setCurrent] = useState<CharacterKey>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return CHARACTERS.find(item => item.key === saved)?.key ?? CHARACTERS[0].key
+  })
   const [shown, setShown] = useState(false)
-  // 首页只看效果：藏掉展示模式自带的「调试」切换和左下角背景统计面板（同源页面，可以直接加样式）
+  const pick = (key: CharacterKey) => {
+    if (key === current) return
+    setShown(false)
+    setCurrent(key)
+    localStorage.setItem(STORAGE_KEY, key)
+  }
+  // 开屏只看效果：藏掉展示模式自带的「调试」切换和左下角背景统计面板（同源页面，可以直接加样式）
   const tidy = (frame: HTMLIFrameElement) => {
     try {
       const style = frame.contentDocument!.createElement('style')
@@ -144,22 +154,42 @@ function Showcase() {
     } catch { /* 拿不到文档时保持原样 */ }
     setShown(true)
   }
+
   return (
-    <figure className="overflow-hidden rounded-[20px] border border-line bg-surface shadow-pop">
-      <div className="aspect-[4/3] bg-soft">
-        <iframe src={SHOWCASE} title="示例成品" onLoad={event => tidy(event.currentTarget)}
-          className={`h-full w-full border-0 transition-opacity duration-500 ${shown ? 'opacity-100' : 'opacity-0'}`} />
+    <section className="relative h-dvh min-h-[560px] overflow-hidden bg-[#c6c6dc]">
+      <iframe key={current} src={pageOf(current)} title="示例成品" onLoad={event => tidy(event.currentTarget)}
+        className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${shown ? 'opacity-100' : 'opacity-0'}`} />
+
+      {/* 浮在画面上的控件。容器不接收指针，鼠标在空白处时画面照常跟随 */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 p-5">
+        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-white/70 py-1.5 pl-1.5 pr-4 shadow-card backdrop-blur-md">
+          <span className="grid size-8 place-items-center rounded-full bg-accent text-white"><Eye size={17} /></span>
+          <span className="text-[15px] font-semibold tracking-tight">Gaze Web</span>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-white/70 p-1 shadow-card backdrop-blur-md" role="group" aria-label="切换开屏角色">
+          {CHARACTERS.map(item => (
+            <button key={item.key} type="button" onClick={() => pick(item.key)} aria-pressed={current === item.key}
+              className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sm font-medium transition-all ${
+                current === item.key ? 'bg-white text-ink shadow-sm' : 'text-ink-2 hover:bg-white/60'}`}>
+              <img src={`./showcase/${item.key}/assets/neutral.webp`} alt=""
+                className={`size-7 rounded-full object-cover object-top ring-2 transition-all ${current === item.key ? 'ring-accent' : 'ring-transparent grayscale-[40%]'}`} />
+              {item.label}
+            </button>
+          ))}
+          <a href={pageOf(current)} target="_blank" rel="noreferrer" title="新窗口打开" aria-label="新窗口打开"
+            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/60 hover:text-accent">
+            <ExternalLink size={15} />
+          </a>
+        </div>
       </div>
-      <figcaption className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
-        <span className="flex items-center gap-2 text-sm">
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">示例成品</span>
-          <span className="text-muted">在画面上移动鼠标，看目光跟随</span>
-        </span>
-        <a href={SHOWCASE} target="_blank" rel="noreferrer"
-          className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted transition-colors hover:text-accent">
-          新窗口打开<ExternalLink size={13} />
-        </a>
-      </figcaption>
-    </figure>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-8">
+        <p className="rounded-full bg-white/60 px-3.5 py-1 text-xs text-ink-2 backdrop-blur-md">在画面上移动鼠标，看目光跟随</p>
+        <Button variant="primary" className="pointer-events-auto rounded-full px-5 shadow-lg" iconRight={<ArrowRight size={15} className="rotate-90" />} onClick={onEnter}>
+          进入工作台
+        </Button>
+      </div>
+    </section>
   )
 }
