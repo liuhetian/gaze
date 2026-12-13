@@ -28,7 +28,7 @@ pnpm preview               # 在 0.0.0.0:8790 提供 dist/
 | `src/engine/py/` | Python 脚本：打包、待机、回正、抠图，以及作为后备的抽帧脚本 `studio_frames.py` |
 | `src/engine/workbench.html` | 图集页面模板，打包时复制成最终的 `index.html`。`assetURL()` 优先查 `window.__GAZE_FILES__`：预览时把内存里的图集文件做成 blob 地址交给它，导出后单独部署时退回相对路径 |
 | `src/core/prompts.ts` | 五段生图生视频提示词 |
-| `public/showcase/` | 主页开屏的示例角色，每个子目录是一份最终图集，以展示模式嵌入，右上角切换。`test3/` 是 skill 做出的成品；`test1/` 用 test1 的 `plan.json`、`video.mp4`、`video2.mp4` 以当前脚本重新打包、接回正、抠图（test1 当年的待机取自另一段视频，现在的脚本接不上，所以没有眨眼和呼吸）。加角色时放一个新目录，再在 `src/pages/Home.tsx` 的 `CHARACTERS` 里登记 |
+| `public/showcase/` | 主页开屏的示例角色，每个子目录是一份最终图集，以展示模式嵌入，右上角用头像切换。目录用中性编号，页面上不显示内部测试编号：`1/` 是 tests/test3 用 skill 做出的成品；`2/` 用 tests/test1 的 `plan.json`、`video.mp4`、`video2.mp4` 以当前脚本重新打包、接回正、抠图（test1 当年的待机取自另一段视频，现在的脚本接不上，所以没有眨眼和呼吸）。加角色时放一个新目录，再在 `src/pages/Home.tsx` 的 `CHARACTERS` 里登记 |
 
 这些文件最初复制自 `video-gaze-follow` skill，之后在这里独立维护，两边互不影响。平视图合成、构图参考图、九宫格原来也是 Python 脚本（`compose_bust.py`、`make_framing.py`、`make_boards.py`），现在改用 `src/media/` 里的 TS 实现，skill 里的原件不受影响。
 
