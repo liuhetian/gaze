@@ -69,32 +69,42 @@ export default function Home() {
   }
 
   const frames = [...new Set([previous, visible, current].filter((key): key is CharacterKey => key !== null))]
+  /** 已经点了别的角色、新角色还没就绪 */
+  const switching = visible !== null && current !== visible
   return (
     <section className="relative h-full min-h-[480px] overflow-hidden bg-[#c6c6dc]">
       {frames.map(key => {
-        const shown = key === visible || key === previous
+        // 切换中旧角色淡一些，表示正在换；新角色就绪后从上面淡入
+        const opacity = key === visible ? (switching ? 0.45 : 1) : key === previous ? 0.45 : 0
         return (
           <iframe key={key} src={pageOf(key)} title="示例成品" onLoad={event => watch(key, event.currentTarget)}
-            style={{ zIndex: key === visible ? 2 : key === previous ? 1 : 0, transitionDuration: `${FADE_MS}ms` }}
-            className={`absolute inset-0 h-full w-full border-0 transition-opacity ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'} ${key === previous ? 'pointer-events-none' : ''}`} />
+            style={{ zIndex: key === visible ? 2 : key === previous ? 1 : 0, opacity, transitionDuration: `${FADE_MS}ms` }}
+            className={`absolute inset-0 h-full w-full border-0 transition-opacity ${key === visible ? '' : 'pointer-events-none'}`} />
         )
       })}
-      {visible === null && (
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="size-6 animate-spin rounded-full border-2 border-accent/30 border-t-accent" aria-label="加载示例" />
-        </div>
-      )}
+      <div className={`pointer-events-none absolute inset-0 z-[3] grid place-items-center transition-opacity duration-300 ${visible === null || switching ? 'opacity-100' : 'opacity-0'}`}
+        role="status" aria-live="polite">
+        <span className="flex items-center gap-2.5 rounded-full bg-white/80 py-2 pl-2.5 pr-4 text-sm text-ink-2 shadow-card backdrop-blur-md">
+          <span className="size-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
+          {visible === null ? '正在加载示例' : '正在切换角色'}
+        </span>
+      </div>
 
       {/* 浮在画面上的控件。容器不接收指针，鼠标在空白处时画面照常跟随 */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-5">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-white/70 p-1 shadow-card backdrop-blur-md" role="group" aria-label="切换示例角色">
           {CHARACTERS.map(item => {
             const active = current === item.key
+            const loading = active && switching
             return (
               <button key={item.key} type="button" onClick={() => pick(item.key)} aria-pressed={active} aria-label={item.label} title={item.label}
-                className={`grid size-10 place-items-center rounded-full transition-all ${active ? 'bg-white shadow-sm' : 'hover:bg-white/60'}`}>
+                aria-busy={loading || undefined}
+                className={`relative grid size-10 place-items-center rounded-full transition-all ${active ? 'bg-white shadow-sm' : 'hover:bg-white/60'}`}>
                 <img src={`./showcase/${item.key}/assets/neutral.webp`} alt=""
-                  className={`size-8 rounded-full object-cover object-top ring-2 transition-all ${active ? 'ring-accent' : 'ring-transparent grayscale-[40%] hover:grayscale-0'}`} />
+                  className={`size-8 rounded-full object-cover object-top ring-2 transition-all ${
+                    loading ? 'ring-accent/20' : active ? 'ring-accent' : 'ring-transparent grayscale-[40%] hover:grayscale-0'}`} />
+                {/* 加载中：头像外圈转一段弧 */}
+                {loading && <span className="absolute inset-[3px] animate-spin rounded-full border-2 border-transparent border-t-accent border-r-accent" />}
               </button>
             )
           })}
