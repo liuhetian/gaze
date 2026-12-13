@@ -1,10 +1,15 @@
-// 构建链：每一步在 Pyodide 里跑一个 src/engine/py 下的脚本。
+// 构建链。抽帧、平视图合成、构图参考图、九宫格在浏览器里直接用 TS 做（src/media/），
+// 打包、待机、回正、抠图在 Pyodide 里跑 src/engine/py 下的脚本：
 // pack_atlas → attach_idle →（九宫格 → 回正视频）→ attach_return → matte
 // 每级输出按「输入 + 参数」的哈希命名，参数没变的级直接复用。
 import { DIRECTIONS } from '../core/motion'
 import { boardsSignature, carryOver, type Plan } from '../core/plan'
-import { runScript } from '../engine/client'
+import { runLocal, runScript } from '../engine/client'
 import type { FileMap } from '../engine/protocol'
+import { makeBoards as drawBoards } from '../media/boards'
+import { composeBust } from '../media/compose'
+import { extractJob, UnsupportedVideo } from '../media/extract'
+import { makeFraming as drawFraming } from '../media/framing'
 import { digest } from '../util'
 import * as db from './db'
 import { currentProject, useProject } from './project'
@@ -62,21 +67,41 @@ async function cached(build: string, make: () => Promise<{ files: FileMap; log: 
 export async function extractVideo(kind: 'orbit' | 'return', onLog?: (line: string) => void) {
   const project = currentProject()
   const video = `${kind}.mp4`
-  const files: FileMap = { [video]: await readFile(video) }
-  const argv: (string | number)[] = [video, 'out']
-  if (kind === 'orbit') {
-    argv.push('--clean', '--analyze')
-    if (project.files['front.png']) { files['front.png'] = await readFile('front.png'); argv.push('--reference', 'front.png') }
+  const label = kind === 'orbit' ? '环转视频抽帧' : '回正视频抽帧'
+  const file = await readFile(video)
+  const reference = kind === 'orbit' && project.files['front.png'] ? await readFile('front.png') : undefined
+  let meta: FramesMeta
+  let frames: Blob[]
+  try {
+    // 先在浏览器里直接解码；解不了（不是 H.264 的 MP4/MOV、浏览器没有 WebCodecs 等）再交给 Python
+    const job = extractJob({ file, clean: kind === 'orbit', analyze: kind === 'orbit', reference, height: 720 })
+    ;({ meta, frames } = await runLocal(label, log => job.run(line => { log(line); onLog?.(line) }), job.cancel))
+  } catch (error) {
+    if (!(error instanceof UnsupportedVideo)) throw error
+    onLog?.(`浏览器不能直接抽帧（${error.message}），改用 Python`)
+    ;({ meta, frames } = await extractWithPython(kind, file, reference, label, onLog))
   }
-  const result = await script(kind === 'orbit' ? '环转视频抽帧' : '回正视频抽帧', 'studio_frames.py', argv, files, onLog)
-  const meta: FramesMeta = JSON.parse(await result.files['meta.json'].text())
-  const frames = Object.keys(result.files).filter(path => path.startsWith('frames/')).sort()
-    .map(path => new Blob([result.files[path]], { type: 'image/jpeg' }))
   await db.putValue(db.framesKey(project.id, kind), { frames } satisfies db.StoredFrames)
   return update(draft => {
     if (kind === 'orbit') draft.orbitMeta = meta
     else draft.returnMeta = meta
   })
+}
+
+/** 后备：在 Pyodide 里跑 studio_frames.py，输出格式和 TS 版相同。 */
+async function extractWithPython(kind: 'orbit' | 'return', file: Blob, reference: Blob | undefined, label: string, onLog?: (line: string) => void) {
+  const video = `${kind}.mp4`
+  const files: FileMap = { [video]: file }
+  const argv: (string | number)[] = [video, 'out']
+  if (kind === 'orbit') {
+    argv.push('--clean', '--analyze')
+    if (reference) { files['front.png'] = reference; argv.push('--reference', 'front.png') }
+  }
+  const result = await script(label, 'studio_frames.py', argv, files, onLog)
+  const meta: FramesMeta = JSON.parse(await result.files['meta.json'].text())
+  const frames = Object.keys(result.files).filter(path => path.startsWith('frames/')).sort()
+    .map(path => new Blob([result.files[path]], { type: 'image/jpeg' }))
+  return { meta, frames }
 }
 
 export async function readFrames(kind: 'orbit' | 'return'): Promise<Blob[]> {
@@ -86,23 +111,23 @@ export async function readFrames(kind: 'orbit' | 'return'): Promise<Blob[]> {
 
 // ---------- 第一步：平视图 ----------
 
-export async function composeFront(onLog?: (line: string) => void) {
+export async function composeFront() {
   const { compose } = currentProject().front
-  const result = await script('合成平视图', 'compose_bust.py', [
-    'bust.png', '-o', 'out/front.png', '--ratio', compose.ratio, '--background', compose.background,
-    '--top', compose.top, '--width', compose.width, '--shift-x', compose.shiftX,
-  ], { 'bust.png': await readFile('bust.png') }, onLog)
-  await saveFile('front.png', new Blob([result.files['front.png']], { type: 'image/png' }))
-  // 第一行是输出路径，后面是留白、占宽的报告和提示
-  return update(draft => { draft.front.report = result.log.slice(1) })
+  const bust = await readFile('bust.png')
+  const { png, report } = await runLocal('合成平视图', async log => {
+    const result = await composeBust(bust, compose)
+    result.report.forEach(log)
+    return result
+  })
+  await saveFile('front.png', png)
+  // 第一行是留白、占宽的报告，后面是提示
+  return update(draft => { draft.front.report = report })
 }
 
 export async function makeFraming() {
   const { framing } = currentProject().front
-  const result = await script('生成构图参考图', 'make_framing.py', ['--ratio', framing.ratio, '--background', framing.background, '-o', 'out'], {})
-  const name = Object.keys(result.files).find(path => path.endsWith('.png'))
-  if (!name) throw new Error('make_framing.py 没有输出 PNG')
-  return saveFile('framing.png', new Blob([result.files[name]], { type: 'image/png' }))
+  const { png } = await runLocal('生成构图参考图', () => drawFraming(framing.ratio, framing.background))
+  return saveFile('framing.png', png)
 }
 
 // ---------- 第三步：打包外圈 + 接入待机 ----------
@@ -188,15 +213,15 @@ export async function makeBoards() {
   const project = currentProject()
   if (!project.builds.orbit || !project.plan) throw new Error('先打包环转图集')
   const orbit = await readBuild(project.builds.orbit)
-  const poses: FileMap = {}
+  const poses: Record<string, Blob> = {}
   for (const name of ['center', ...DIRECTIONS]) {
     const blob = orbit.files[`poses/${name}.png`]
     if (!blob) throw new Error(`图集里缺少 poses/${name}.png`)
-    poses[`poses/${name}.png`] = blob
+    poses[name] = blob
   }
-  const result = await script('生成回正九宫格', 'make_boards.py', ['poses', 'out'], poses)
-  await saveFile('board-first.png', new Blob([result.files['回正首图.png']], { type: 'image/png' }))
-  await saveFile('board-last.png', new Blob([result.files['回正尾图.png']], { type: 'image/png' }))
+  const { first, last } = await runLocal('生成回正九宫格', () => drawBoards(poses))
+  await saveFile('board-first.png', first)
+  await saveFile('board-last.png', last)
   return update(draft => { draft.builds.boardsSignature = boardsSignature(project.plan!) })
 }
 
