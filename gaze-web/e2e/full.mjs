@@ -17,6 +17,10 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, ac
 const errors = []
 page.on('pageerror', error => errors.push(String(error)))
 page.on('response', response => { if (response.status() >= 400) errors.push(response.status() + ' ' + response.url()) })
+// Python 运行时只该在进入选帧以后下载：记下第一次请求 pyodide/ 时所在的步骤
+let step = '主页'
+let pyodideAt = null
+page.on('request', request => { if (pyodideAt === null && request.url().includes('/pyodide/')) pyodideAt = step })
 page.on('console', message => { if (['error', 'info', 'warning'].includes(message.type())) errors.push(message.type() + ': ' + message.text() + ' @' + (message.location()?.url ?? '').slice(0, 50)) })
 
 async function upload(labelText, file) {
@@ -32,10 +36,13 @@ async function atlasReady(timeout) {
 
 try {
   await page.goto(base)
-  log('页面打开')
+  await page.getByRole('button', { name: '进入工作台' }).click()
+  step = '工作台'
+  log('主页打开，进入工作台')
   await page.getByPlaceholder('新项目名称').fill('e2e 测试')
   await page.getByRole('button', { name: '新建项目' }).click()
   await page.getByText('① 角色原图').waitFor()
+  step = '平视图'
 
   // 第一步：直接上传平视图
   await upload('直接上传成品', 'image.png')
@@ -45,12 +52,15 @@ try {
 
   // 第二步：环转视频
   await page.getByText('生成环转视频').waitFor()
-  await page.getByText('计算环境就绪').waitFor({ timeout: 180_000 })
-  log('计算环境：' + await page.getByText('计算环境就绪').textContent())
+  step = '环转视频'
+  const extractStart = Date.now()
   await upload('上传视频', 'video1.mp4')
   await page.getByText(/帧，.*fps/).waitFor({ timeout: 180_000 })
-  log('抽帧完成：' + (await page.getByText(/帧，.*fps/).textContent()).split('\n')[0])
+  log(`抽帧完成（${((Date.now() - extractStart) / 1000).toFixed(1)} 秒）：` + (await page.getByText(/帧，.*fps/).textContent()).split('\n')[0])
   await page.getByRole('button', { name: /下一步：选帧找圆/ }).click()
+  step = '选帧'
+  log('首次下载 Python 运行时所在步骤：' + (pyodideAt ?? '还没下载'))
+  if (process.env.STRICT_LAZY !== '0') assert(pyodideAt === null || pyodideAt === '选帧', `进入选帧之前就下载了 Python 运行时（${pyodideAt}）`)
 
   // 第三步：选帧（用预填值），试一下键盘和拖动
   await page.getByText('选帧完整').or(page.locator('text=/还没选|不全|递增/')).first().waitFor({ timeout: 60_000 })
@@ -116,7 +126,7 @@ try {
   log('项目包已导出')
 
   // 导入项目包，打开后最终图集照常可用
-  await page.goto(base)
+  await page.goto(base + '#/workbench')
   await page.locator('label', { hasText: '导入项目包' }).locator('input[type=file]').setInputFiles(shots + 'project.zip')
   await page.getByText('e2e 测试（导入）').click()
   await page.getByRole('button', { name: /最终图集/ }).first().click()

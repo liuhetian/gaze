@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { EngineBar } from '../components/EngineBar'
-import { ArrowLeft, Check, Download, Eraser, HardDrive } from '../components/icons'
+import { Check, Download, Eraser, HardDrive } from '../components/icons'
 import { Button, IconButton, toast, useAction } from '../components/ui'
+import { warmUp } from '../engine/client'
 import { FinalStep } from '../features/FinalStep'
 import { FrontStep } from '../features/FrontStep'
 import { OrbitPreviewStep } from '../features/OrbitPreviewStep'
@@ -20,6 +21,8 @@ const COMPONENTS = {
   front: FrontStep, orbit: OrbitVideoStep, pick: PickerStep, preview: OrbitPreviewStep, return: ReturnStep, final: FinalStep,
 }
 const STEPS = STEP_META.map(item => ({ ...item, Component: COMPONENTS[item.key] }))
+/** 从选帧起，接下来的打包、待机、回正、抠图要用 Python。进入这些步骤就在后台加载运行时，前面几步完全不下载。 */
+const NEEDS_PYTHON = new Set<string>(['pick', 'preview', 'return', 'final'])
 
 export default function ProjectPage() {
   const { projectId, step } = useParams()
@@ -44,12 +47,13 @@ export default function ProjectPage() {
     const first = STEPS.find(item => !item.done(useProject.getState().project!))?.key ?? 'final'
     navigate(`/p/${projectId}/${first}`, { replace: true })
   }, [loaded, step, projectId, navigate])
+  useEffect(() => { if (loaded && step && NEEDS_PYTHON.has(step)) warmUp() }, [loaded, step])
 
   if (missing) return (
     <div className="grid h-full place-items-center p-10 text-center text-sm text-muted">
       <div className="space-y-3">
         <p>项目不存在。</p>
-        <Link className={`font-medium text-accent hover:underline`} to="/">返回项目列表</Link>
+        <Link className="font-medium text-accent hover:underline" to="/workbench">返回工作台</Link>
       </div>
     </div>
   )
@@ -61,11 +65,7 @@ export default function ProjectPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">
-        <Link to="/" title="返回项目列表" aria-label="返回项目列表"
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-soft hover:text-ink">
-          <ArrowLeft />
-        </Link>
+      <header className="relative z-30 flex h-13 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <h1 className="max-w-44 truncate text-[15px] font-semibold" title={project.name}>{project.name}</h1>
         <span className="h-5 w-px shrink-0 bg-line" />
 
@@ -107,9 +107,9 @@ export default function ProjectPage() {
         </div>
       </header>
       {action.error && <p className="border-b border-danger-line bg-danger-soft px-4 py-1.5 text-sm text-danger">{action.error}</p>}
-      <main className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto">
         <current.Component key={current.key} go={go} />
-      </main>
+      </div>
     </div>
   )
 }

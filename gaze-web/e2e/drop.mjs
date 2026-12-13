@@ -40,7 +40,7 @@ async function drop(target, files) {
 const toast = () => page.getByRole('alert').textContent({ timeout: 5000 })
 
 try {
-  await page.goto(base)
+  await page.goto(base + '#/workbench')
   await page.getByPlaceholder('新项目名称').fill('拖放测试')
   await page.getByRole('button', { name: '新建项目' }).click()
   await page.getByText('① 角色原图').waitFor()

@@ -1,4 +1,6 @@
 // 主线程这边的 Pyodide 执行器：一个 Worker，任务排队顺序执行，可取消（直接重启 Worker）。
+// 运行时按需加载：第一次 warmUp() 或 runScript() 时才下载。在浏览器里直接用 TS 跑的任务（runLocal）
+// 也登记在这里，和 Python 任务共用同一个状态胶囊和日志。
 import type { FileMap, WorkerMessage } from './protocol'
 
 export interface EngineState {
@@ -8,6 +10,8 @@ export interface EngineState {
   error?: string
   /** 正在跑的任务说明，空表示空闲 */
   busy: string | null
+  /** 正在跑的是 Python 任务（取消时要重启运行时） */
+  pythonBusy: boolean
   /** 最近的脚本输出，跨任务滚动保留 */
   log: string[]
 }
@@ -33,7 +37,9 @@ let worker: Worker | null = null
 let nextId = 1
 const pending = new Map<number, Pending>()
 const order: number[] = []
-let state: EngineState = { status: 'idle', stage: '', busy: null, log: [] }
+let state: EngineState = { status: 'idle', stage: '', busy: null, pythonBusy: false, log: [] }
+/** 在浏览器里直接跑的 TS 任务：说明和取消办法 */
+const local: { label: string; cancel?: () => void }[] = []
 const listeners = new Set<(state: EngineState) => void>()
 
 function setState(patch: Partial<EngineState>) {
@@ -53,7 +59,8 @@ function appendLog(line: string) {
 
 function refreshBusy() {
   const head = order[0]
-  setState({ busy: head === undefined ? null : pending.get(head)!.options.label })
+  const python = head === undefined ? null : pending.get(head)!.options.label
+  setState({ busy: python ?? local[0]?.label ?? null, pythonBusy: python !== null })
 }
 
 function start() {
@@ -94,7 +101,7 @@ function start() {
   worker.postMessage({ type: 'init', base: new URL('./', document.baseURI).href })
 }
 
-/** 预热：页面打开就开始下载运行时，用户选帧时它在后台加载。 */
+/** 预热：开始在后台下载运行时。进入选帧等要用 Python 的步骤时调用，用户操作时它在后台加载。 */
 export function warmUp() {
   if (!worker) start()
 }
@@ -111,9 +118,31 @@ export function runScript(options: RunOptions): Promise<RunResult> {
   })
 }
 
-/** 取消全部任务：Python 里的计算无法中断，只能重启 Worker（运行时会重新加载，有浏览器缓存时很快）。 */
+/** 在浏览器里直接跑一个 TS 任务，状态和日志与 Python 任务一样显示。cancel 用于「取消」按钮。 */
+export async function runLocal<T>(label: string, task: (log: (line: string) => void) => Promise<T>, cancel?: () => void): Promise<T> {
+  const entry = { label, cancel }
+  local.push(entry)
+  appendLog(`▶ ${label}`)
+  refreshBusy()
+  const started = performance.now()
+  try {
+    const result = await task(appendLog)
+    appendLog(`✓ ${label}（${((performance.now() - started) / 1000).toFixed(1)} 秒）`)
+    return result
+  } catch (error) {
+    appendLog(`✗ ${label}`)
+    throw error
+  } finally {
+    local.splice(local.indexOf(entry), 1)
+    refreshBusy()
+  }
+}
+
+/** 取消全部任务。TS 任务各自中止；Python 里的计算无法中断，只能重启 Worker（运行时会重新加载，有浏览器缓存时很快）。 */
 export function cancelAll() {
-  worker?.terminate()
+  for (const entry of [...local]) entry.cancel?.()
+  if (!worker) return
+  worker.terminate()
   worker = null
   for (const job of pending.values()) job.reject(new CancelledError())
   pending.clear()

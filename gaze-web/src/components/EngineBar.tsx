@@ -14,15 +14,16 @@ export function EngineBar() {
   useEffect(() => { if (open && box.current) box.current.scrollTop = box.current.scrollHeight }, [open, engine.log])
 
   let dot, status
-  if (engine.status === 'loading') {
+  // Python 任务排着队等运行时下载时，显示下载进度更有用
+  if (engine.busy && !(engine.pythonBusy && engine.status === 'loading')) {
+    dot = <Spinner />
+    status = <span className="text-accent">{engine.busy}…</span>
+  } else if (engine.status === 'loading') {
     dot = <span className="size-2 animate-pulse rounded-full bg-amber-500" />
-    status = <span className="text-warn">正在准备计算环境：{engine.stage}…（首次约 28 MB）</span>
+    status = <span className="text-warn">正在准备计算环境：{engine.stage}…（首次约 27 MB）</span>
   } else if (engine.status === 'failed') {
     dot = <span className="size-2 rounded-full bg-danger" />
     status = <span className="text-danger">计算环境加载失败：{engine.error}</span>
-  } else if (engine.busy) {
-    dot = <Spinner />
-    status = <span className="text-accent">{engine.busy}…</span>
   } else if (engine.status === 'ready') {
     dot = <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/15" />
     status = <span className="text-ink-2">计算环境就绪{engine.loadMs ? `（加载 ${(engine.loadMs / 1000).toFixed(1)} 秒）` : ''}</span>
@@ -30,10 +31,11 @@ export function EngineBar() {
     dot = <span className="size-2 rounded-full bg-faint" />
     status = <span className="text-faint">计算环境未启动</span>
   }
+  const title = engine.status === 'idle' ? '打包、回正、抠图用的 Python 环境，进入选帧时自动下载（约 27 MB）。点击查看运行日志' : '查看运行日志'
 
   return (
     <div ref={wrapper} className="relative flex items-center gap-1 text-xs">
-      <button type="button" onClick={() => setOpen(!open)} title="查看运行日志" aria-expanded={open}
+      <button type="button" onClick={() => setOpen(!open)} title={title} aria-expanded={open}
         className={`flex h-8 max-w-[420px] items-center gap-2 rounded-full border px-3 transition-colors ${open ? 'border-accent-line bg-accent-soft' : 'border-line bg-surface hover:bg-soft'}`}>
         {dot}
         <span className="truncate">{status}</span>
@@ -41,7 +43,8 @@ export function EngineBar() {
       </button>
       {engine.busy && (
         <Button variant="ghost" size="sm" onClick={async () => {
-          if (await confirmDialog({ title: '取消正在运行的任务？', body: '计算环境会重新加载。', confirm: '取消任务', cancel: '继续运行', danger: true })) cancelAll()
+          const body = engine.pythonBusy ? '计算环境会重新加载。' : '已经做完的部分不会保存。'
+          if (await confirmDialog({ title: '取消正在运行的任务？', body, confirm: '取消任务', cancel: '继续运行', danger: true })) cancelAll()
         }}>取消</Button>
       )}
       {open && (
