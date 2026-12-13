@@ -96,6 +96,8 @@ writeFileSync(path.join(build, 'edgeone.json'), JSON.stringify({
     // vite 产物文件名带哈希；Pyodide 文件名不带版本，每次回源校验，没变就是 304
     { source: '/assets/*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     { source: '/pyodide/*', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    // 主页开屏的示例图集很少变：缓存一天，过期后先用旧的、后台再校验，切角色不用每个文件都回源
+    { source: '/showcase/*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
     // Makers 把 .mjs 当 application/octet-stream 发，浏览器拒绝按模块 import，Pyodide 就加载不了
     { source: '/pyodide/*.mjs', headers: [{ key: 'Content-Type', value: 'text/javascript; charset=utf-8' }] },
     { source: '/', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
